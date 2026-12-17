@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
+import android.widget.Button
 import android.widget.FrameLayout
 import kotlin.math.min
 
@@ -28,6 +29,17 @@ class PanelActivity : Activity() {
         val root = FrameLayout(this).apply { setOnClickListener { finish() } }
         card = FrameLayout(this).apply { isClickable = true } // taps inside don't close it
         root.addView(card, FrameLayout.LayoutParams(width, height, Gravity.CENTER))
+        // Audiobooks only: open the book in Story Atlas at the chapter you're on (see StoryAtlas.kt).
+        if (profile == Profile.BOOKS && StoryAtlas.currentBook(this) != null) {
+            root.addView(Button(this).apply {
+                text = "Open in Story Atlas"
+                isAllCaps = false
+                setOnClickListener { StoryAtlas.open(this@PanelActivity) }
+            }, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+            ).apply { bottomMargin = (24 * dp).toInt() })
+        }
         setContentView(root)
     }
 

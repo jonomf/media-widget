@@ -40,6 +40,12 @@ Sizes: **1×1** art · **2×1** art + text · **3×1** thirds: art | text | 2×2
 **4×1** + quick action, next, recent covers · **2×2** big art + text · **3×2/4×2** everything but
 lists · **2×3+** + recent list · **4×3+** everything.
 
+## Story Atlas
+For audiobooks, the full panel has an **Open in Story Atlas** button, and the app icon's long-press menu
+has **Story Atlas**. Both open Story Atlas (jonomf/story-atlas, a spoiler-safe map of the book's people
+and places) at the book and chapter you're on, a little behind your position so nothing is spoiled.
+The app only opens a link; it sends nothing anywhere and still has no internet permission. See `StoryAtlas.kt`.
+
 ## Updating
 Install **Widget Updater** (https://github.com/jonomf/widget-updater/releases/latest). It checks
 GitHub for all widget apps, and when a newer build of this one is out the widget shows a small

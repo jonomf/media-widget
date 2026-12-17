@@ -24,6 +24,7 @@ class PodcastWidget : MediaWidget(Profile.PODCASTS)
 class NowPlayingWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         ClaudeLink.syncShortcut(ctx)
+        StoryAtlas.syncShortcut(ctx)
         WidgetRenderer.renderAll(ctx)
     }
 
@@ -53,6 +54,7 @@ abstract class MediaWidget(private val profile: Profile) : AppWidgetProvider() {
 
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         ClaudeLink.syncShortcut(ctx)
+        StoryAtlas.syncShortcut(ctx)
         WidgetRenderer.renderAll(ctx)
     }
 

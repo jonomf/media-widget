@@ -141,5 +141,13 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
+        <!-- App-icon long-press "Story Atlas" shortcut and the panel's Story Atlas button open this. -->
+        <activity
+            android:name=".StoryAtlasActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
     </application>
 </manifest>
