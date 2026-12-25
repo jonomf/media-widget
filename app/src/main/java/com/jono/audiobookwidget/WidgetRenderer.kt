@@ -129,6 +129,7 @@ object WidgetRenderer {
         }
         val mixIds = mgr.getAppWidgetIds(ComponentName(ctx, NowPlayingWidget::class.java))
         if (mixIds.isNotEmpty()) mgr.updateAppWidget(mixIds, buildMix(ctx))
+        FlickLink.push(ctx)
         listeners.forEach { it() }
     }
 
@@ -601,6 +602,30 @@ object WidgetRenderer {
         val playingPkgs = Media.controllers(ctx).filter { Media.isPlaying(it) }.map { it.packageName }.toSet()
         return all.firstOrNull { it.appCurrent && it.pkg in playingPkgs } ?: all.firstOrNull()
     }
+
+    // ---------------------------------------------------------------- Flick's media zone (FlickLink)
+
+    private fun flickItem(e: MixEntry) =
+        FlickLink.Item(e.key, e.profile, e.title, listOfNotNull(e.line2, e.line3).joinToString(" · ").ifEmpty { null }, e.art?.toString())
+
+    /** Recent items of every type, newest first. */
+    fun flickItems(ctx: Context): List<FlickLink.Item> = allEntries(ctx).map { flickItem(it) }
+
+    /** What's playing (else what played last), and its app. */
+    fun flickNow(ctx: Context): Pair<FlickLink.Item, String>? =
+        nowEntry(ctx, allEntries(ctx))?.let { flickItem(it) to it.pkg }
+
+    /** Plays the item with [key], as a tap on it in the widget would. */
+    fun flickPlay(ctx: Context, key: String) {
+        val e = allEntries(ctx).firstOrNull { it.key == key } ?: return
+        try {
+            mixPlayTap(ctx, e, FLICK_CODE).send()
+        } catch (x: PendingIntent.CanceledException) {
+            // Replaced by a newer pick.
+        }
+    }
+
+    private const val FLICK_CODE = 990
 
     private fun buildMix(ctx: Context): RemoteViews {
         val all = if (Media.hasAccess(ctx)) allEntries(ctx) else emptyList()

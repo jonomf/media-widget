@@ -85,3 +85,8 @@ other apps' media sessions. This app only looks at Libby and Audible.
 
 
 Every push to `main` builds a new APK release tagged `build-N` (GitHub Actions); N is the versionCode.
+
+## In Flick
+
+Media hands Flick its zone: what's playing (with the cover) and a ring of controls and recent music, books and podcasts
+(`FlickLink.kt`; the contract is `docs/ZONES.md` in flick-widget). Picks come back to `FlickPickActivity`.

@@ -33,7 +33,16 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk media-widget.apk
           cp app/build/outputs/apk/debug/app-debug.apk audiobook-widget.apk
 
+      # Only main makes a release (the Widget Updater installs releases); branch builds just upload the APK.
+      - name: Upload APK (branch build)
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: media-widget-apk
+          path: media-widget.apk
+
       - name: Publish release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}

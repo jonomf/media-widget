@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- The media ring in Flick (FlickLink.kt): Flick takes it only from apps holding ZONE, and only Flick holds FLICK. -->
+    <uses-permission android:name="com.jono.flick.permission.ZONE" />
+    <permission
+        android:name="com.jono.audiobookwidget.permission.FLICK"
+        android:knownCerts="@array/flick_certs"
+        android:label="Use Media's ring"
+        android:protectionLevel="signature|knownSigner" />
+
     <!-- Needed to find and launch these two apps on Android 11+. -->
     <queries>
         <package android:name="com.overdrive.mobile.android.libby" />
@@ -9,6 +17,7 @@
         <package android:name="au.com.shiftyjelly.pocketcasts" />
         <!-- The Widget Updater, which checks for new builds and installs them. -->
         <package android:name="com.jono.widgetupdater" />
+        <package android:name="com.jono.flick" />
         <!-- Their media browser services, used to ask for the last-played book. -->
         <intent>
             <action android:name="android.media.browse.MediaBrowserService" />
@@ -53,6 +62,29 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@style/Invisible" />
+
+        <!-- What was picked on the media ring in Flick; only Flick holds the permission. -->
+        <activity
+            android:name=".FlickPickActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:permission="com.jono.audiobookwidget.permission.FLICK"
+            android:taskAffinity=""
+            android:theme="@style/Invisible">
+            <intent-filter>
+                <action android:name="com.jono.audiobookwidget.action.FLICK_PICK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <receiver
+            android:name=".FlickRequestReceiver"
+            android:exported="true"
+            android:permission="com.jono.audiobookwidget.permission.FLICK">
+            <intent-filter>
+                <action android:name="com.jono.audiobookwidget.action.ZONE_REQUEST" />
+            </intent-filter>
+        </receiver>
 
         <!-- Notification access is what lets an app see and control other apps' media sessions. -->
         <service
