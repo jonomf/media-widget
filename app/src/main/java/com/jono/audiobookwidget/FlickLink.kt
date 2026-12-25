@@ -37,26 +37,28 @@ object FlickLink {
     private fun act(key: String, label: String, glyph: String, art: String? = null) =
         JSONObject().put("key", key).put("label", label).put("glyph", glyph).apply { if (art != null) put("art", art) }
 
-    /** Directions never move: up plays or pauses, right and left skip, below are the recent items by type. */
-    private fun ring(items: List<Item>, now: Item?, playing: Boolean, live: Boolean): JSONArray {
-        val out = JSONArray()
-        fun at(dir: Int, o: JSONObject) = out.put(o.put("at", dir))
-        if (now != null) at(0, act("toggle", if (playing) "Pause" else "Play", if (playing) "⏸" else "▶"))
-        if (live) {
-            at(1, act("fwd", "+30 s", "↻"))
-            at(2, act("next", "Next", "⏭"))
-            at(6, act("prev", "Previous", "⏮"))
-            at(7, act("back", "−30 s", "↺"))
+    private val GLYPHS = mapOf(Profile.MUSIC to "🎵", Profile.BOOKS to "📖", Profile.PODCASTS to "🎙")
+
+    /** Everything a spot on the ring can hold. The keys must stay the same: layouts in Flick are kept by them. */
+    private fun options(items: List<Item>, playing: Boolean): List<JSONObject> = listOf(
+        act("toggle", if (playing) "Pause" else "Play", if (playing) "⏸" else "▶"),
+        act("next", "Next", "⏭"), act("prev", "Previous", "⏮"), act("fwd", "+30 s", "↻"), act("back", "−30 s", "↺"),
+        act("open", "Open its app", "↗"),
+    ) + GLYPHS.map { (p, glyph) ->
+        // Recent ones: a list that keeps itself up to date.
+        val of = items.filter { it.profile == p }.take(8)
+        act("recent:${p.name}", p.label, glyph).apply {
+            if (of.isNotEmpty()) put("ring", JSONArray(of.map { act("play:" + it.key, it.title, glyph, it.art) }))
         }
-        fun recent(dir: Int, p: Profile, glyph: String) {
-            val of = items.filter { it.profile == p }.take(8)
-            if (of.isEmpty()) return
-            at(dir, JSONObject().put("label", p.label).put("glyph", glyph).put("ring", JSONArray(of.map { act("play:" + it.key, it.title, glyph, it.art) })))
-        }
-        recent(3, Profile.MUSIC, "🎵")
-        recent(4, Profile.BOOKS, "📖")
-        recent(5, Profile.PODCASTS, "🎙")
-        return out
+    } + GLYPHS.map { (p, glyph) -> act("latest:${p.name}", "Latest: ${p.label}", glyph) }
+
+    /** How it starts out in Flick: up plays or pauses, right and left skip, below are the recent items by type. */
+    private fun ring(options: List<JSONObject>): JSONArray {
+        val o = options.associateBy { it.getString("key") }
+        val places = listOf(
+            0 to "toggle", 1 to "fwd", 2 to "next", 3 to "recent:MUSIC", 4 to "recent:BOOKS", 5 to "recent:PODCASTS", 6 to "prev", 7 to "back",
+        )
+        return JSONArray(places.map { (dir, key) -> JSONObject(o.getValue(key).toString()).put("at", dir) })
     }
 
     /** Hands Flick the zone when it changed ([force]: whatever it is). Never throws. */
@@ -74,7 +76,8 @@ object FlickLink {
                 .put("line", i?.sub.orEmpty())
                 .put("on", playing)
                 .apply { i?.art?.let { put("art", it) } }
-            val o = JSONObject().put("v", 1).put("state", state).put("ring", ring(items, i, playing, c != null))
+            val offers = options(items, playing)
+            val o = JSONObject().put("v", 1).put("state", state).put("ring", ring(offers)).put("options", JSONArray(offers))
             val same = o.toString()
             synchronized(this) {
                 if (!force && same == lastSent) return
@@ -115,6 +118,9 @@ class FlickPickActivity : Activity() {
         val c = now?.let { Media.controllerFor(this, it.second) }
         when {
             key.startsWith("play:") -> WidgetRenderer.flickPlay(this, key.removePrefix("play:"))
+            key.startsWith("latest:") -> WidgetRenderer.flickItems(this)
+                .firstOrNull { it.profile.name == key.removePrefix("latest:") }?.let { WidgetRenderer.flickPlay(this, it.key) }
+            key == "open" -> now?.let { n -> packageManager.getLaunchIntentForPackage(n.second)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
             // Its app isn't running: ask it to carry on where it was.
             key == "toggle" -> if (c != null) Media.togglePlay(c) else now?.let { WidgetRenderer.flickPlay(this, it.first.key) }
             c == null -> {}
