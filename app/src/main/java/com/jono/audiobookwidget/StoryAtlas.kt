@@ -12,7 +12,8 @@ import android.os.Bundle
 
 /**
  * Opens Story Atlas (jonomf/story-atlas, a spoiler-safe map of a book's people and places) at the spot
- * you're listening to. Nothing is sent anywhere by this app: it only opens a link, and the browser does
+ * you're listening to. With the Story Atlas app installed, this opens the app, which reads the position itself
+ * (ReadingProvider) and keeps following. Without it, this opens the web page with the spot in the link. Nothing is sent anywhere by this app: it only opens a link, and the browser does
  * the rest, so the app stays offline (see README).
  *
  * Link: <URL>#listen--<book>--<chapter>--<pct><unit>
@@ -24,6 +25,7 @@ import android.os.Bundle
  */
 object StoryAtlas {
     const val URL = "https://claude.ai/artifact/XNbsbg1xjcHvNNYMGdTo4z"
+    const val APP_PKG = "com.jono.storyatlas"
     private const val SHORTCUT = "story_atlas"
     private const val WHOLE_BOOK_MS = 6 * 60 * 60 * 1000L
 
@@ -56,7 +58,8 @@ object StoryAtlas {
     }
 
     fun intent(ctx: Context): Intent =
-        Intent(Intent.ACTION_VIEW, link(ctx)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.packageManager.getLaunchIntentForPackage(APP_PKG)?.putExtra("follow", true)
+            ?: Intent(Intent.ACTION_VIEW, link(ctx)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun open(ctx: Context) {
         try {

@@ -41,8 +41,12 @@ Sizes: **1×1** art · **2×1** art + text · **3×1** thirds: art | text | 2×2
 lists · **2×3+** + recent list · **4×3+** everything.
 
 ## Story Atlas
+With the **Story Atlas app** (https://github.com/jonomf/story-atlas/releases/latest) installed, Story Atlas follows
+the audiobook by itself: it asks this app which books are being read and how far in (`ReadingProvider.kt`).
+That stays on the phone, and only apps signed with this app's key get an answer.
+
 For audiobooks, the full panel has an **Open in Story Atlas** button, and the app icon's long-press menu
-has **Story Atlas**. Both open Story Atlas (jonomf/story-atlas, a spoiler-safe map of the book's people
+has **Story Atlas**. Both open the app, or without it the web page (jonomf/story-atlas, a spoiler-safe map of the book's people
 and places) at the book and chapter you're on, a little behind your position so nothing is spoiled.
 The app only opens a link; it sends nothing anywhere and still has no internet permission. See `StoryAtlas.kt`.
 

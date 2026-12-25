@@ -31,6 +31,10 @@ class MediaListener : NotificationListenerService() {
     private val tick: Runnable = object : Runnable {
         override fun run() {
             if (!anyPlaying()) return
+            // Remember audiobook positions as they move, in case the player closes without pausing first.
+            tracked.values.forEach { (c, _) ->
+                if (Profile.of(c.packageName) == Profile.BOOKS && Media.isPlaying(c)) Store.savePosition(this@MediaListener, c)
+            }
             if (getSystemService(PowerManager::class.java).isInteractive) WidgetRenderer.renderAll(this@MediaListener)
             handler.postDelayed(this, TICK_MS)
         }

@@ -139,6 +139,7 @@ class BookStore(
                 list.sortByDescending { it.lastPlayed }
                 saveRecents(ctx, list.take(MAX_RECENTS))
 
+                savePosition(ctx, c, key)
                 updateCover(ctx, key, md)
             }
         }
@@ -153,6 +154,33 @@ class BookStore(
             pkg, playing, key, b?.chapter, b?.author, prefs(ctx).getString("art_fp_${coverId(key)}", ""),
             selected(ctx), endBucket, Media.speed(c), Media.actions(c),
         ).joinToString("|")
+    }
+
+    // --- Positions: where each book was last seen, for Story Atlas (ReadingProvider). ---
+
+    /** The store's key for what a session shows (same rule as [capture]), or null. */
+    private fun keyOf(c: MediaController): String? {
+        val md = c.metadata ?: return null
+        val title = md.text(MediaMetadata.METADATA_KEY_ALBUM) ?: md.text(MediaMetadata.METADATA_KEY_TITLE)
+            ?: md.text(MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: return null
+        return "${c.packageName}|$title"
+    }
+
+    fun isShowing(c: MediaController, book: Book): Boolean = keyOf(c) == book.key
+
+    fun savePosition(ctx: Context, c: MediaController, key: String? = keyOf(c)) {
+        if (key == null) return
+        val id = coverId(key)
+        prefs(ctx).edit()
+            .putLong("pos_$id", Media.positionMs(c) ?: -1L)
+            .putLong("dur_$id", Media.duration(c))
+            .apply()
+    }
+
+    /** Last seen position and length of the book's current item; -1 when never reported. */
+    fun position(ctx: Context, book: Book): Pair<Long, Long> {
+        val id = coverId(book.key)
+        return prefs(ctx).getLong("pos_$id", -1L) to prefs(ctx).getLong("dur_$id", -1L)
     }
 
     // --- Covers: one rounded PNG per book, served to the launcher by ArtProvider. ---

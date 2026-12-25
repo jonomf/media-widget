@@ -18,6 +18,8 @@
         <!-- The Widget Updater, which checks for new builds and installs them. -->
         <package android:name="com.jono.widgetupdater" />
         <package android:name="com.jono.flick" />
+        <!-- Story Atlas, which follows the audiobook being read (ReadingProvider). -->
+        <package android:name="com.jono.storyatlas" />
         <!-- Their media browser services, used to ask for the last-played book. -->
         <intent>
             <action android:name="android.media.browse.MediaBrowserService" />
@@ -101,6 +103,13 @@
         <provider
             android:name=".ArtProvider"
             android:authorities="com.jono.audiobookwidget.art"
+            android:exported="true" />
+
+        <!-- Tells the Story Atlas app which audiobook is being read and how far in. Answers only apps signed
+             with this app's key (checked in ReadingProvider). -->
+        <provider
+            android:name=".ReadingProvider"
+            android:authorities="com.jono.audiobookwidget.reading"
             android:exported="true" />
 
         <!-- Lets the Widget Updater find this app and tell it when a new build is out. -->
