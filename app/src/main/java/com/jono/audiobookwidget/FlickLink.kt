@@ -52,11 +52,29 @@ object FlickLink {
         }
     } + GLYPHS.map { (p, glyph) -> act("latest:${p.name}", "Latest: ${p.label}", glyph) }
 
-    /** How it starts out in Flick: up plays or pauses, right and left skip, below are the recent items by type. */
+    /**
+     * Media's three tiles in Flick: the latest music, podcast and audiobook, as on the Now Playing widget. Picking a
+     * tile's key plays or pauses that one.
+     */
+    private fun tiles(ctx: Context): JSONArray = JSONArray(
+        listOf(Profile.MUSIC, Profile.PODCASTS, Profile.BOOKS).map { p ->
+            val t = WidgetRenderer.flickTile(ctx, p)
+            act(TOGGLE + p.name, p.label, GLYPHS.getValue(p), t.item?.art).put("type", p.name).put("pkg", t.pkg)
+                .put("title", t.item?.title.orEmpty()).put("line", t.item?.sub.orEmpty()).put("on", t.playing)
+        },
+    )
+
+    /** Before a type's name: play or pause the latest of that type. */
+    const val TOGGLE = "toggle:"
+
+    /** The latest of one type. [item]: null when nothing has played yet; [pkg]: its app, or the one to start with. */
+    class Tile(val item: Item?, val pkg: String, val playing: Boolean)
+
+    /** How it starts out in Flick: the three types round the left and top, where their tiles are; the controls elsewhere. */
     private fun ring(options: List<JSONObject>): JSONArray {
         val o = options.associateBy { it.getString("key") }
         val places = listOf(
-            0 to "toggle", 1 to "fwd", 2 to "next", 3 to "recent:MUSIC", 4 to "recent:BOOKS", 5 to "recent:PODCASTS", 6 to "prev", 7 to "back",
+            0 to "recent:BOOKS", 1 to "fwd", 2 to "next", 3 to "prev", 4 to "toggle", 5 to "back", 6 to "recent:MUSIC", 7 to "recent:PODCASTS",
         )
         return JSONArray(places.map { (dir, key) -> JSONObject(o.getValue(key).toString()).put("at", dir) })
     }
@@ -78,6 +96,7 @@ object FlickLink {
                 .apply { i?.art?.let { put("art", it) } }
             val offers = options(items, playing)
             val o = JSONObject().put("v", 1).put("state", state).put("ring", ring(offers)).put("options", JSONArray(offers))
+                .put("tiles", tiles(ctx))
             val same = o.toString()
             synchronized(this) {
                 if (!force && same == lastSent) return
@@ -117,6 +136,8 @@ class FlickPickActivity : Activity() {
         val now = WidgetRenderer.flickNow(this)
         val c = now?.let { Media.controllerFor(this, it.second) }
         when {
+            key.startsWith(FlickLink.TOGGLE) -> Profile.values().firstOrNull { it.name == key.removePrefix(FlickLink.TOGGLE) }
+                ?.let { WidgetRenderer.flickToggle(this, it) }
             key.startsWith("play:") -> WidgetRenderer.flickPlay(this, key.removePrefix("play:"))
             key.startsWith("latest:") -> WidgetRenderer.flickItems(this)
                 .firstOrNull { it.profile.name == key.removePrefix("latest:") }?.let { WidgetRenderer.flickPlay(this, it.key) }

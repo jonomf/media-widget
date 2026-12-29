@@ -625,6 +625,28 @@ object WidgetRenderer {
         }
     }
 
+    /** The latest item of [p]: what its button on the Now Playing widget shows. */
+    private fun latest(ctx: Context, p: Profile): MixEntry? = allEntries(ctx).firstOrNull { it.profile == p && it.group == null }
+
+    fun flickTile(ctx: Context, p: Profile): FlickLink.Tile {
+        val e = latest(ctx, p)
+        val c = e?.takeIf { it.appCurrent }?.let { Media.controllerFor(ctx, it.pkg) }
+        return FlickLink.Tile(e?.let { flickItem(it) }, e?.pkg ?: p.sources.first().pkg, c != null && Media.isPlaying(c))
+    }
+
+    /** Plays or pauses the latest item of [p], as its button on the Now Playing widget does. */
+    fun flickToggle(ctx: Context, p: Profile) {
+        val e = latest(ctx, p)
+        val c = e?.takeIf { it.appCurrent }?.let { Media.controllerFor(ctx, it.pkg) }
+        when {
+            c != null -> Media.togglePlay(c)
+            e != null -> flickPlay(ctx, e.key)
+            // Nothing yet: its app, to choose something.
+            else -> p.sources.firstNotNullOfOrNull { ctx.packageManager.getLaunchIntentForPackage(it.pkg) }
+                ?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
+    }
+
     private const val FLICK_CODE = 990
 
     private fun buildMix(ctx: Context): RemoteViews {
